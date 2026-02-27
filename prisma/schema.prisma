@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  AGENT
+  ADMIN
+  VENDOR
+}
+
+enum CampaignStatus {
+  DRAFT
+  LIVE
+  UNDER_OFFER
+  SOLD
+  WITHDRAWN
+}
+
+enum NoteType {
+  UPDATE
+  ALERT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String?
+  email        String?  @unique
+  passwordHash String?
+  role         Role     @default(AGENT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campaignsOwned Campaign[] @relation("CampaignOwner")
+  metricSnapshotsCreated MetricSnapshot[] @relation("MetricSnapshotCreatedBy")
+  notesCreated           Note[]           @relation("NoteCreatedBy")
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  title       String
+  address     String
+  suburb      String?
+  state       String?        @default("VIC")
+  postcode    String?
+  status      CampaignStatus @default(LIVE)
+
+  startDate   DateTime       @default(now())
+  priceGuide  String?
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  ownerId     String
+  owner       User           @relation("CampaignOwner", fields: [ownerId], references: [id])
+
+  metricDefs  MetricDefinition[]
+  snapshots   MetricSnapshot[]
+  notes       Note[]
+  vendorLinks VendorAccess[]
+}
+
+model VendorAccess {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  vendorName  String?
+  token       String   @unique
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime?
+
+  @@index([campaignId])
+}
+
+model MetricDefinition {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  key         String
+  label       String
+  unit        String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([campaignId, key])
+}
+
+model MetricSnapshot {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  takenAt     DateTime @default(now())
+  createdById String?
+  createdBy   User? @relation("MetricSnapshotCreatedBy", fields: [createdById], references: [id])
+  values      Json
+
+  createdAt   DateTime @default(now())
+
+  @@index([campaignId, takenAt])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  type        NoteType @default(UPDATE)
+  title       String
+  body        String
+
+  createdById String?
+  createdBy   User? @relation("NoteCreatedBy", fields: [createdById], references: [id])
+
+  createdAt   DateTime @default(now())
+}
+
