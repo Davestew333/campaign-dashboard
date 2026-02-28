@@ -13,9 +13,11 @@ export default async function Home() {
       <p>Agent view – manual updates enabled.</p>
 
       <div style={{ marginTop: "30px", marginBottom: "30px" }}>
+      <a href="/new">  
         <button style={{ padding: "10px 20px" }}>
           Create New Campaign
         </button>
+      </a>  
       </div>
 
       <h2>Existing Campaigns</h2>
