@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -25,12 +26,14 @@ export default async function Home() {
       {campaigns.length === 0 && <p>No campaigns yet.</p>}
 
       <ul>
-        {campaigns.map((c) => (
-          <li key={c.id}>
-            {c.address} – {c.status}
-          </li>
-        ))}
-      </ul>
+  {campaigns.map((c) => (
+    <li key={c.id}>
+      <Link href={`/campaign/${c.id}`}>
+        {c.address} - {c.status}
+      </Link>
+    </li>
+  ))}
+</ul>
     </main>
   );
 }
